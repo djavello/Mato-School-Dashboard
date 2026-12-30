@@ -1,0 +1,17 @@
+const fs=require('node:fs'), vm=require('node:vm'), assert=require('node:assert/strict');
+const read=p=>fs.readFileSync(p,'utf8');
+const src=read('apps-script/Panel.gs');
+const ctx={Utilities:{formatDate:()=> '2026-12-29'}};
+vm.runInNewContext(src,ctx);
+assert.throws(()=>ctx.panelMato('2026-12-25','2026-12-29'));
+assert.throws(()=>ctx.panelMato('2026-12-29','2026-12-28'));
+for(const k of ['CRM_ID','JETPACK_ID','GA4_ID']) assert(src.includes("setting_('"+k+"')"));
+const html=vm.runInNewContext('MS_HTML_',ctx);
+const scripts=[...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)];
+assert(scripts.length);
+for(const s of scripts) new vm.Script(s[1]);
+assert(html.includes('setInterval(refresh,60000)'));
+const php=read('swfl-panel-school/panel.php');
+for(const k of ['og:image','og:description','twitter:card','/panel-mato-school/','location.replace']) assert(php.includes(k));
+assert.equal(fs.readFileSync('swfl-panel-school/panel.jpg').readUInt16BE(),0xffd8);
+console.log('OK: servidor, fechas, fuentes, cliente, intervalo y portada');
